@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studio13 — Orçamento Inteligente v4.0</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #0a0e1a;
+  --bg-secondary: #111827;
+  --bg-card: #1a2332;
+  --bg-hover: #243044;
+  --border: #2a3a52;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-blue: #3b82f6;
+  --accent-purple: #6366f1;
+  --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+body { background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; }
+
+.sidebar {
+  position: fixed; left: 0; top: 0; width: 280px; height: 100vh;
+  background: var(--bg-secondary); border-right: 1px solid var(--border);
+  z-index: 100; display: flex; flex-direction: column;
+}
+
+.sidebar-header {
+  padding: 24px; border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(99,102,241,0.1));
+}
+
+.logo-container { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.logo-icon { width: 48px; height: 48px; }
+.logo-title {
+  font-size: 20px; font-weight: 800;
+  background: var(--accent-gradient); -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent; letter-spacing: -0.5px;
+}
+.logo-subtitle { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+.free-badge {
+  display: inline-block; background: var(--accent-gradient); color: white;
+  font-size: 9px; padding: 3px 8px; border-radius: 12px; font-weight: 700; margin-top: 8px;
+}
+
+.nav-menu { flex: 1; padding: 16px 0; overflow-y: auto; }
+.nav-item {
+  padding: 14px 24px; cursor: pointer; display: flex; align-items: center; gap: 12px;
+  color: var(--text-secondary); transition: all 0.2s; border-left: 3px solid transparent;
+}
+.nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.nav-item.active { background: rgba(59,130,246,0.1); color: var(--accent-blue); border-left-color: var(--accent-blue); }
+
+.main { margin-left: 280px; padding: 32px; }
+.page { display: none; animation: fadeIn 0.3s; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; flex-wrap: wrap; gap: 16px; }
+.page-header h2 { font-size: 28px; font-weight: 700; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+.grid { display: grid; gap: 20px; }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 1024px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 768px) { .grid-4, .grid-2 { grid-template-columns: 1fr; } .sidebar { transform: translateX(-100%); } .main { margin-left: 0; } }
+
+.kpi { position: relative; overflow: hidden; }
+.kpi::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--accent-gradient); }
+.kpi-label { color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+.kpi-value { font-size: 32px; font-weight: 700; margin-top: 8px; }
+
+.btn {
+  background: var(--accent-gradient); color: white; border: none; padding: 12px 24px;
+  border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+  transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.btn-secondary { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); }
+.btn-success { background: var(--success); }
+.btn-danger { background: var(--danger); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+
+input, select, textarea {
+  background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-primary);
+  padding: 12px 16px; border-radius: 8px; font-size: 14px; width: 100%;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent-blue); }
+label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+.form-group { margin-bottom: 16px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } }
+
+.dropzone {
+  border: 2px dashed var(--border); border-radius: 12px; padding: 48px 24px;
+  text-align: center; cursor: pointer; transition: all 0.3s; background: var(--bg-secondary);
+}
+.dropzone:hover, .dropzone.dragover { border-color: var(--accent-blue); background: rgba(59,130,246,0.05); }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 12px; background: var(--bg-secondary); color: var(--text-muted); font-size: 12px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+td { padding: 14px 12px; border-bottom: 1px solid var(--border); }
+tr:hover { background: var(--bg-hover); }
+
+.badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; display: inline-block; }
+.badge-aberto { background: rgba(245,158,11,0.15); color: var(--warning); }
+.badge-enviado { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+.badge-aprovado { background: rgba(16,185,129,0.15); color: var(--success); }
+.badge-recusado { background: rgba(239,68,68,0.15); color: var(--danger); }
+
+.tabs { display: flex; gap: 4px; background: var(--bg-secondary); padding: 4px; border-radius: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+.tab { padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text-secondary); transition: all 0.2s; }
+.tab.active { background: var(--bg-card); color: var(--accent-blue); }
+
+.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+.modal.active { display: flex; }
+.modal-content { background: var(--bg-card); border-radius: 16px; max-width: 900px; width: 100%; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border); }
+.modal-header { padding: 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.modal-body { padding: 24px; }
+.close-btn { background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
+
+.loader { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent-blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; display: flex; align-items: center; gap: 10px; }
+.alert-success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--success); }
+
+.toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+.toast { padding: 14px 20px; border-radius: 8px; color: white; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg); animation: slideIn 0.3s; display: flex; align-items: center; gap: 10px; max-width: 400px; }
+.toast-success { background: var(--success); }
+.toast-error { background: var(--danger); }
+.toast-warning { background: var(--warning); color: #000; }
+.toast-info { background: var(--accent-blue); }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+.proposal { background: white; color: #1a1a1a; padding: 48px; border-radius: 8px; }
+.proposal-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--accent-blue); padding-bottom: 24px; margin-bottom: 32px; flex-wrap: wrap; gap: 24px; }
+.proposal-logo { width: 80px; height: 80px; }
+.proposal h1, .proposal h2, .proposal h3 { color: var(--accent-blue); }
+.proposal th { background: #f8fafc; color: #334155; }
+.proposal td { color: #475569; border-bottom: 1px solid #e2e8f0; }
+.proposal .total-row { background: var(--accent-blue) !important; color: white !important; font-weight: 700; }
+.proposal .total-row td { color: white !important; }
+
+.empty { text-align: center; padding: 48px; color: var(--text-muted); }
+.usage-bar { background: var(--bg-secondary); border-radius: 8px; padding: 12px; margin-top: 12px; font-size: 12px; }
+.usage-bar .bar { height: 6px; background: var(--border); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.usage-bar .fill { height: 100%; background: var(--accent-gradient); transition: width 0.3s; }
+
+.status-indicator { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; margin-top: 12px; }
+.status-ok { background: rgba(16,185,129,0.15); color: var(--success); }
+.status-error { background: rgba(239,68,68,0.15); color: var(--danger); }
+.status-pending { background: rgba(245,158,11,0.15); color: var(--warning); }
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toast-container"></div>
+
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-container">
+      <svg class="logo-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="hexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#60a5fa"/>
+            <stop offset="100%" style="stop-color:#3b82f6"/>
+          </linearGradient>
+          <linearGradient id="cubeGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#3b82f6"/>
+            <stop offset="100%" style="stop-color:#1e40af"/>
+          </linearGradient>
+          <linearGradient id="cubeGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#6366f1"/>
+            <stop offset="100%" style="stop-color:#4f46e5"/>
+          </linearGradient>
+        </defs>
+        <polygon points="50,5 90,27.5 90,72.5 50,95 10,72.5 10,27.5" fill="url(#hexGrad)" opacity="0.3"/>
+        <polygon points="50,15 80,32.5 80,67.5 50,85 20,67.5 20,32.5" fill="url(#hexGrad)" opacity="0.6"/>
+        <polygon points="50,25 70,37.5 70,62.5 50,75 30,62.5 30,37.5" fill="url(#cubeGrad1)"/>
+        <polygon points="50,25 70,37.5 50,50 30,37.5" fill="url(#cubeGrad2)" opacity="0.8"/>
+        <polygon points="30,37.5 50,50 50,75 30,62.5" fill="url(#cubeGrad1)" opacity="0.6"/>
+      </svg>
+      <div>
+        <div class="logo-title">STUDIO 13</div>
+        <div class="logo-subtitle">Criar • Projetar • Transformar</div>
+      </div>
+    </div>
+    <span class="free-badge">GRÁTIS · GEMINI 2.0</span>
+  </div>
+  
+  <nav class="nav-menu">
+    <div class="nav-item active" data-page="dashboard"><span>📊</span> Dashboard</div>
+    <div class="nav-item" data-page="novo"><span>✨</span> Novo Orçamento</div>
+    <div class="nav-item" data-page="historico"><span>📁</span> Histórico</div>
+    <div class="nav-item" data-page="tabela"><span>💰</span> Tabela de Preços</div>
+    <div class="nav-item" data-page="config"><span>️</span> Configurações</div>
+  </nav>
+</aside>
+
+<main class="main">
+  <section class="page active" id="dashboard">
+    <div class="page-header">
+      <div><h2>Dashboard</h2><p style="color:var(--text-secondary);margin-top:4px">Visão geral do seu negócio</p></div>
+      <button class="btn" onclick="showPage('novo')">✨ Novo Orçamento</button>
+    </div>
+    <div class="grid grid-4" style="margin-bottom:24px">
+      <div class="card kpi"><div class="kpi-label">Total</div><div class="kpi-value" id="kpi-total">0</div></div>
+      <div class="card kpi"><div class="kpi-label">Em Aberto</div><div class="kpi-value" id="kpi-aberto">R$ 0</div></div>
+      <div class="card kpi"><div class="kpi-label">Aprovados</div><div class="kpi-value" id="kpi-aprovados">0</div><div style="font-size:12px;color:var(--success);margin-top:4px" id="kpi-pct">0% conversão</div></div>
+      <div class="card kpi"><div class="kpi-label">Ticket Médio</div><div class="kpi-value" id="kpi-ticket">R$ 0</div></div>
+    </div>
+    <div class="card"><h3 style="margin-bottom:16px">📈 Últimos Orçamentos</h3><div id="recent-list"></div></div>
+  </section>
+
+  <section class="page" id="novo">
+    <div class="page-header"><div><h2>Novo Orçamento com IA</h2><p style="color:var(--text-secondary);margin-top:4px">Extraia dados de PDFs automaticamente</p></div></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:16px">👤 Dados do Cliente</h3>
+        <div class="form-group"><label>Nome completo</label><input id="c-nome" placeholder="Ex: João Silva"></div>
+        <div class="form-row">
+          <div class="form-group"><label>WhatsApp</label><input id="c-wpp" placeholder="(71) 99999-9999"></div>
+          <div class="form-group"><label>E-mail</label><input id="c-email" placeholder="cliente@email.com"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Tipo de Projeto</label>
+            <select id="c-tipo">
+              <option>Cozinha planejada</option><option>Dormitório / Closet</option>
+              <option>Sala / Home theater</option><option>Escritório / Home office</option>
+              <option>Banheiro / Lavanderia</option><option>Projeto completo</option>
+              <option>Comercial / Corporativo</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Padrão de Acabamento</label>
+            <select id="c-padrao">
+              <option value="1.0">Econômico — MDP / CT simples</option>
+              <option value="1.25" selected>Padrão — MDF / CT linha</option>
+              <option value="1.6">Alto padrão — MDF / Blum</option>
+              <option value="2.1">Luxo — MDF / vidro / alumínio / Blum</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <div class="card">
+        <h3 style="margin-bottom:16px">🤖 Análise com Google Gemini 2.0</h3>
+        <div class="alert alert-success">
+          💚 <div><b>100% GRATUITO</b> · Modelos 2025<br><small>Usa gemini-2.0-flash (estável) · <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--success)">Obter chave grátis </a></small></div>
+        </div>
+
+        <div id="api-status" class="status-indicator status-pending">⏳ API não configurada</div>
+
+        <div class="dropzone" id="dropzone" style="margin-top:16px">
+          <div style="font-size:48px;margin-bottom:12px">📄</div>
+          <h3>Arraste o PDF do projeto</h3>
+          <p style="color:var(--text-muted);font-size:13px">Plantas, listas de peças, memoriais</p>
+          <input type="file" id="file-input" accept=".pdf,.txt,image/*" style="display:none">
+          <button class="btn btn-secondary" style="margin-top:16px" onclick="document.getElementById('file-input').click()">Selecionar arquivo</button>
+        </div>
+        <div id="file-info" style="margin-top:12px;font-size:13px;color:var(--text-muted)"></div>
+        
+        <div class="form-group" style="margin-top:16px">
+          <label>Ou descreva o projeto manualmente</label>
+          <textarea id="manual-desc" rows="4" placeholder="Ex: Cozinha 3,2m x 2,8m com armários em MDF branco..."></textarea>
+        </div>
+        
+        <button class="btn" style="width:100%" id="btn-analyze" onclick="analyzeWithAI()">🚀 Analisar com Gemini e Orçar</button>
+        
+        <div class="usage-bar">
+          <div style="display:flex;justify-content:space-between"><span> Uso hoje</span><span id="usage-count">0 / 1500</span></div>
+          <div class="bar"><div class="fill" id="usage-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:24px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+        <h3>📋 Itens do Orçamento</h3>
+        <div>
+          <button class="btn btn-secondary btn-sm" onclick="addItem()">+ Adicionar Item</button>
+          <button class="btn btn-secondary btn-sm" onclick="clearItems()">🗑️ Limpar</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Descrição</th><th>Ambiente</th><th>Qtd/m²</th><th>Preço Unit.</th><th>Total</th><th></th></tr></thead>
+          <tbody id="items-body"></tbody>
+          <tfoot><tr style="background:var(--bg-secondary);font-weight:700"><td colspan="4" style="text-align:right">TOTAL GERAL</td><td id="total-geral">R$ 0,00</td><td></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:24px;flex-wrap:wrap">
+      <button class="btn btn-success" onclick="saveQuote()">💾 Salvar</button>
+      <button class="btn" onclick="generateProposal()">📄 Gerar Proposta</button>
+      <button class="btn btn-secondary" onclick="sendWhatsApp()">📱 WhatsApp</button>
+      <button class="btn btn-secondary" onclick="exportCSV()">📊 CSV</button>
+    </div>
+  </section>
+
+  <section class="page" id="historico">
+    <div class="page-header"><div><h2>Histórico</h2><p style="color:var(--text-secondary);margin-top:4px">Gerencie seus orçamentos</p></div></div>
+    <div class="tabs">
+      <div class="tab active" data-filter="all">Todos</div>
+      <div class="tab" data-filter="aberto">Abertos</div>
+      <div class="tab" data-filter="enviado">Enviados</div>
+      <div class="tab" data-filter="aprovado">Aprovados</div>
+      <div class="tab" data-filter="recusado">Recusados</div>
+    </div>
+    <div class="card"><div id="history-list"></div></div>
+  </section>
+
+  <section class="page" id="tabela">
+    <div class="page-header">
+      <div><h2>Tabela de Preços</h2><p style="color:var(--text-secondary);margin-top:4px">Preços editáveis em tempo real</p></div>
+      <div><button class="btn btn-secondary" onclick="resetPrices()">🔄 Restaurar</button><button class="btn" onclick="savePrices()">💾 Salvar</button></div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-cat="mdf">MDF</div>
+      <div class="tab" data-cat="ferragens">Ferragens</div>
+      <div class="tab" data-cat="servicos">Serviços</div>
+      <div class="tab" data-cat="ambientes">Ambientes</div>
+    </div>
+    <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Item</th><th>Unidade</th><th>Custo R$</th><th>Markup %</th><th>Venda R$</th></tr></thead><tbody id="prices-body"></tbody></table></div></div>
+  </section>
+
+  <section class="page" id="config">
+    <div class="page-header"><div><h2>Configurações</h2><p style="color:var(--text-secondary);margin-top:4px">Personalize a aplicação</p></div></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:16px">🏢 Dados da Empresa</h3>
+        <div class="form-group"><label>Nome</label><input id="cfg-nome" value="Studio13 Marcenaria"></div>
+        <div class="form-row">
+          <div class="form-group"><label>CNPJ</label><input id="cfg-cnpj" placeholder="00.000.000/0000-00"></div>
+          <div class="form-group"><label>Telefone</label><input id="cfg-tel" placeholder="(71) 0000-0000"></div>
+        </div>
+        <div class="form-group"><label>E-mail</label><input id="cfg-email"></div>
+        <div class="form-group"><label>Instagram</label><input id="cfg-insta" placeholder="@studio13"></div>
+        <div class="form-group"><label>Endereço</label><input id="cfg-end"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Prazo (dias)</label><input id="cfg-prazo" type="number" value="30"></div>
+          <div class="form-group"><label>Validade (dias)</label><input id="cfg-val" type="number" value="15"></div>
+        </div>
+      </div>
+      
+      <div class="card">
+        <h3 style="margin-bottom:16px"> API Google Gemini</h3>
+        <div class="alert alert-success">💚 <div><b>100% Gratuita</b><br><small>Sem cartão de crédito</small></div></div>
+        
+        <div class="form-group">
+          <label>Chave API (AIza...)</label>
+          <input id="cfg-apikey" type="password" placeholder="Cole sua chave aqui">
+          <small style="color:var(--text-muted);font-size:11px">
+            <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--success)">🔑 Obter chave gratuita ↗</a>
+          </small>
+        </div>
+        
+        <button class="btn btn-secondary" style="width:100%;margin-bottom:16px" onclick="testApiKey()">🔌 Testar Conexão</button>
+        
+        <div class="form-row">
+          <div class="form-group"><label>Markup (%)</label><input id="cfg-markup" type="number" value="120"></div>
+          <div class="form-group"><label>Desconto Máx (%)</label><input id="cfg-desc" type="number" value="10"></div>
+        </div>
+        
+        <h3 style="margin:16px 0 12px">📝 Termos</h3>
+        <textarea id="cfg-termos" rows="6">• Montagem e instalação inclusas
+• Garantia de 1 ano
+• Pagamento: 50% entrada + 50% na entrega
+• Prazo após aprovação e pagamento
+• Preços sujeitos a reajuste após validade</textarea>
+      </div>
+    </div>
+    <button class="btn btn-success" style="margin-top:24px" onclick="saveConfig()">💾 Salvar Configurações</button>
+  </section>
+</main>
+
+<div class="modal" id="modal-proposta">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>📄 Proposta Comercial</h3>
+      <div><button class="btn btn-sm" onclick="printProposal()">🖨️ PDF</button><button class="close-btn" onclick="closeModal()">×</button></div>
+    </div>
+    <div class="modal-body"><div id="proposal-content"></div></div>
+  </div>
+</div>
+
+<script>
+const DB = {
+  quotes: JSON.parse(localStorage.getItem('s13_quotes')||'[]'),
+  prices: JSON.parse(localStorage.getItem('s13_prices')||'null'),
+  config: JSON.parse(localStorage.getItem('s13_config')||'{}'),
+  currentItems: [],
+  currentFile: null,
+  usage: JSON.parse(localStorage.getItem('s13_usage')||'{"count":0,"date":""}'),
+  apiConnected: false
+};
+
+const today = new Date().toDateString();
+if(DB.usage.date !== today){ DB.usage = {count:0, date:today}; localStorage.setItem('s13_usage', JSON.stringify(DB.usage)); }
+
+const DEFAULT_PRICES = {
+  mdf:[
+    {item:'MDF 15mm Branco TX',un:'m²',custo:145,markup:120},
+    {item:'MDF 18mm Branco TX',un:'m²',custo:168,markup:120},
+    {item:'MDF 25mm Branco TX',un:'m²',custo:215,markup:120},
+    {item:'MDF 15mm Amadeirado',un:'m²',custo:178,markup:120},
+    {item:'MDP 15mm Branco',un:'m²',custo:98,markup:100},
+    {item:'Chapa Compensada 18mm',un:'m²',custo:195,markup:110},
+    {item:'Fita de Borda (metro)',un:'m',custo:3.5,markup:150},
+    {item:'Fundo MDF 6mm',un:'m²',custo:62,markup:120}
+  ],
+  ferragens:[
+    {item:'Dobradiça Blum Clip-top',un:'un',custo:28,markup:140},
+    {item:'Corrediça Telescópica 40cm',un:'par',custo:45,markup:130},
+    {item:'Corrediça Blum Tandem Box',un:'par',custo:185,markup:130},
+    {item:'Puxador Perfil Alumínio (m)',un:'m',custo:32,markup:140},
+    {item:'Puxador Maçaneta',un:'un',custo:18,markup:150},
+    {item:'Prateleireira (par)',un:'par',custo:4.5,markup:160},
+    {item:'Amortecedor Blum',un:'un',custo:12,markup:140}
+  ],
+  servicos:[
+    {item:'Corte e Colagem (m²)',un:'m²',custo:85,markup:90},
+    {item:'Montagem (hora)',un:'h',custo:65,markup:100},
+    {item:'Instalação (hora)',un:'h',custo:75,markup:100},
+    {item:'Projeto 3D (ambiente)',un:'amb',custo:180,markup:120},
+    {item:'Transporte (km)',un:'km',custo:3.5,markup:80}
+  ],
+  ambientes:[
+    {item:'Cozinha Planejada (até 3m)',un:'pacote',custo:4800,markup:110},
+    {item:'Dormitório Casal',un:'pacote',custo:3900,markup:110},
+    {item:'Closet (2,5m²)',un:'pacote',custo:3200,markup:110},
+    {item:'Home Office',un:'pacote',custo:2800,markup:110},
+    {item:'Painel TV Sala',un:'pacote',custo:2200,markup:110},
+    {item:'Armário Banheiro',un:'pacote',custo:1450,markup:110}
+  ]
+};
+if(!DB.prices) DB.prices = JSON.parse(JSON.stringify(DEFAULT_PRICES));
+
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  const icons = {success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️'};
+  toast.innerHTML = `<span>${icons[type]}</span> ${message}`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(100%)'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', () => showPage(n.dataset.page)));
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelector(`.nav-item[data-page="${id}"]`).classList.add('active');
+  if(id==='dashboard') renderDashboard();
+  if(id==='historico') renderHistory();
+  if(id==='tabela') renderPrices('mdf');
+  if(id==='config') loadConfig();
+  if(id==='novo') { updateUsageBar(); checkApiStatus(); }
+}
+
+function renderDashboard(){
+  const q = DB.quotes;
+  const total = q.length;
+  const aberto = q.filter(x => x.status==='aberto').reduce((s,x) => s+x.total, 0);
+  const aprovados = q.filter(x => x.status==='aprovado');
+  const ticket = total ? q.reduce((s,x) => s+x.total, 0)/total : 0;
+  const pct = total ? ((aprovados.length/total)*100).toFixed(1) : 0;
+  
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-aberto').textContent = fmt(aberto);
+  document.getElementById('kpi-aprovados').textContent = aprovados.length;
+  document.getElementById('kpi-pct').textContent = pct + '% conversão';
+  document.getElementById('kpi-ticket').textContent = fmt(ticket);
+  
+  const recent = q.slice(-5).reverse();
+  document.getElementById('recent-list').innerHTML = recent.length ? recent.map(r => `
+    <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px">
+      <div><b>${r.cliente}</b><br><small style="color:var(--text-muted)">${r.tipo} · ${new Date(r.data).toLocaleDateString('pt-BR')}</small></div>
+      <div style="text-align:right"><b>${fmt(r.total)}</b><br><span class="badge badge-${r.status}">${r.status}</span></div>
+    </div>
+  `).join('') : '<div class="empty"><div style="font-size:64px;opacity:0.3">📭</div>Nenhum orçamento</div>';
+}
+
+const dz = document.getElementById('dropzone');
+const fi = document.getElementById('file-input');
+['dragover','dragenter'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.add('dragover'); }));
+['dragleave','drop'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.remove('dragover'); }));
+dz.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+fi.addEventListener('change', e => handleFile(e.target.files[0]));
+
+async function handleFile(file){
+  if(!file) return;
+  DB.currentFile = file;
+  document.getElementById('file-info').innerHTML = `✅ <b>${file.name}</b> (${(file.size/1024).toFixed(1)} KB)`;
+  const reader = new FileReader();
+  reader.onload = e => DB.currentFileData = e.target.result.split(',')[1];
+  reader.readAsDataURL(file);
+}
+
+function updateUsageBar(){
+  const max = 1500;
+  const pct = Math.min((DB.usage.count/max)*100, 100);
+  document.getElementById('usage-count').textContent = `${DB.usage.count} / ${max}`;
+  document.getElementById('usage-fill').style.width = pct + '%';
+}
+
+function checkApiStatus(){
+  const statusEl = document.getElementById('api-status');
+  if(!DB.config.apiKey){
+    statusEl.className = 'status-indicator status-pending';
+    statusEl.innerHTML = '⏳ API não configurada — <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--warning);text-decoration:underline">Obter chave</a>';
+    DB.apiConnected = false;
+  } else if(DB.apiConnected){
+    statusEl.className = 'status-indicator status-ok';
+    statusEl.innerHTML = '✅ API conectada · Gemini 2.0 Flash ativo';
+  } else {
+    statusEl.className = 'status-indicator status-error';
+    statusEl.innerHTML = '❌ Chave salva mas não testada — Clique em "Testar Conexão"';
+  }
+}
+
+// ============ SISTEMA DE RETENTATIVA COM FALLBACK DE MODELOS ============
+async function fetchWithRetry(url, options, retries = 3, delay = 2000) {
+  // Modelos em ordem de preferência (2025)
+  const modelsToTry = ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+  // Versões da API para tentar
+  const apiVersions = ['v1beta', 'v1'];
+  let lastError = null;
+
+  for (const version of apiVersions) {
+    for (const model of modelsToTry) {
+      // Substitui versão e modelo na URL
+      let currentUrl = url.replace(/v1beta|v1/, version).replace(/models\/[^:]+:/, `models/${model}:`);
+      
+      for (let i = 0; i < retries; i++) {
+        try {
+          const res = await fetch(currentUrl, options);
+          
+          if (res.status === 429 || res.status === 503) {
+            showToast(`⚠️ Servidor sobrecarregado. Tentativa ${i+1}/${retries}...`, 'warning');
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          
+          if (res.ok) return res;
+          
+          const data = await res.json();
+          const errorMsg = data.error?.message || '';
+          
+          // Se modelo não encontrado, tenta o próximo
+          if (res.status === 404 || errorMsg.includes('not found') || errorMsg.includes('not supported')) {
+            lastError = new Error(`Modelo ${model} indisponível. Tentando próximo...`);
+            break;
+          }
+          
+          throw new Error(errorMsg || `Erro HTTP ${res.status}`);
+          
+        } catch (error) {
+          if (i === retries - 1) { lastError = error; break; }
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+  }
+  throw lastError || new Error("Falha em todos os modelos.");
+}
+
+async function testApiKey() {
+  const apiKey = document.getElementById('cfg-apikey').value.trim();
+  if (!apiKey) { showToast('Insira uma chave API primeiro.', 'warning'); return; }
+  
+  showToast('🔌 Testando conexão...', 'info');
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: 'Diga OK' }] }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 10 }
+      })
+    });
+    
+    if (res.ok) {
+      showToast('✅ Conexão bem-sucedida! Chave válida.', 'success');
+      DB.apiConnected = true;
+      document.getElementById('cfg-apikey').value = apiKey;
+      saveConfig();
+      checkApiStatus();
+    } else {
+      const data = await res.json();
+      throw new Error(data.error?.message || 'Falha na autenticação');
+    }
+  } catch (err) {
+    showToast(`❌ Erro: ${err.message}`, 'error');
+    DB.apiConnected = false;
+    checkApiStatus();
+  }
+}
+
+async function analyzeWithAI(){
+  const apiKey = DB.config.apiKey;
+  if(!apiKey){
+    if(confirm('⚠️ Configure sua chave API Gemini!\n\nClique OK para obter gratuitamente.')){
+      window.open('https://aistudio.google.com/apikey','_blank');
+    }
+    return;
+  }
+  
+  const btn = document.getElementById('btn-analyze');
+  btn.innerHTML = '<span class="loader"></span> Analisando...';
+  btn.disabled = true;
+  
+  try{
+    const manual = document.getElementById('manual-desc').value;
+    const prompt = buildPrompt(manual);
+    const parts = [{text: prompt}];
+
+    if(DB.currentFileData){
+      const mime = DB.currentFile.type === 'application/pdf' ? 'application/pdf' : 'image/jpeg';
+      parts.push({inline_data: {mime_type: mime, data: DB.currentFileData}});
+    } else if(!manual){
+      throw new Error('Envie um PDF ou descreva o projeto');
+    }
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+    const res = await fetchWithRetry(url, {
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body: JSON.stringify({
+        contents: [{parts}],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              itens: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    descricao: {type:'STRING'},
+                    ambiente: {type:'STRING'},
+                    quantidade: {type:'NUMBER'},
+                    preco_unitario: {type:'NUMBER'}
+                  },
+                  required: ['descricao','ambiente','quantidade','preco_unitario']
+                }
+              }
+            },
+            required: ['itens']
+          }
+        }
+      })
+    });
+
+    const data = await res.json();
+    if(data.error) throw new Error(data.error.message);
+
+    let text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if(!text) throw new Error('Resposta vazia');
+
+    text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    const json = JSON.parse(text);
+
+    if(json.itens && json.itens.length){
+      DB.currentItems = json.itens.map(it => ({
+        desc: it.descricao||'',
+        amb: it.ambiente||'Geral',
+        qtd: parseFloat(it.quantidade)||1,
+        preco: parseFloat(it.preco_unitario)||0
+      }));
+      renderItems();
+      DB.usage.count++;
+      localStorage.setItem('s13_usage', JSON.stringify(DB.usage));
+      updateUsageBar();
+      DB.apiConnected = true;
+      checkApiStatus();
+      showToast(`✅ ${DB.currentItems.length} itens extraídos!`, 'success');
+    } else {
+      showToast('⚠️ Nenhum item encontrado', 'warning');
+    }
+  } catch(err){
+    showToast(`❌ ${err.message}`, 'error');
+  } finally {
+    btn.innerHTML = '🚀 Analisar com Gemini e Orçar';
+    btn.disabled = false;
+  }
+}
+
+function buildPrompt(manual){
+  const prices = DB.prices;
+  const ref = `TABELA DE PREÇOS:\n` + Object.entries(prices).flatMap(([cat,items]) => 
+    items.map(i => `- ${i.item}: R$ ${calcSell(i.custo,i.markup).toFixed(2)}/${i.un}`)
+  ).join('\n');
+  const padrao = document.getElementById('c-padrao').value;
+  const base = manual || 'Extraia todos os itens de marcenaria do PDF.';
+  
+  return `Especialista em orçamentos de marcenaria.
+${base}
+
+${ref}
+
+Retorne JSON com itens necessários.
+Regras:
+- Use preços da tabela como base
+- Multiplique por ${padrao} (fator padrão acabamento)
+- m² para chapas, unidades para ferragens
+- Seja detalhista
+
+Formato: {"itens": [{"descricao":"...","ambiente":"...","quantidade":0,"preco_unitario":0}]}`;
+}
+
+function renderItems(){
+  const body = document.getElementById('items-body');
+  if(!DB.currentItems.length){
+    body.innerHTML = '<tr><td colspan="6" class="empty">Nenhum item. Use a IA ou adicione manualmente.</td></tr>';
+  } else {
+    body.innerHTML = DB.currentItems.map((it,i) => `
+      <tr>
+        <td><input value="${it.desc.replace(/"/g,'&quot;')}" onchange="DB.currentItems[${i}].desc=this.value"></td>
+        <td><input value="${it.amb}" onchange="DB.currentItems[${i}].amb=this.value" style="width:120px"></td>
+        <td><input type="number" value="${it.qtd}" step="0.01" onchange="DB.currentItems[${i}].qtd=parseFloat(this.value);renderItems()" style="width:80px"></td>
+        <td><input type="number" value="${it.preco}" step="0.01" onchange="DB.currentItems[${i}].preco=parseFloat(this.value);renderItems()" style="width:120px"></td>
+        <td><b>${fmt(it.qtd*it.preco)}</b></td>
+        <td><button class="btn btn-danger btn-sm" onclick="removeItem(${i})">×</button></td>
+      </tr>
+    `).join('');
+  }
+  document.getElementById('total-geral').textContent = fmt(DB.currentItems.reduce((s,i) => s+i.qtd*i.preco, 0));
+}
+
+function addItem(){ DB.currentItems.push({desc:'Novo item',amb:'Geral',qtd:1,preco:0}); renderItems(); }
+function removeItem(i){ DB.currentItems.splice(i,1); renderItems(); }
+function clearItems(){ if(confirm('Limpar itens?')){ DB.currentItems=[]; renderItems(); } }
+
+function saveQuote(){
+  if(!DB.currentItems.length){ showToast('Adicione itens', 'warning'); return; }
+  const quote = {
+    id: Date.now(), data: new Date().toISOString(),
+    cliente: document.getElementById('c-nome').value || 'Cliente',
+    wpp: document.getElementById('c-wpp').value,
+    email: document.getElementById('c-email').value,
+    tipo: document.getElementById('c-tipo').value,
+    padrao: document.getElementById('c-padrao').value,
+    itens: JSON.parse(JSON.stringify(DB.currentItems)),
+    total: DB.currentItems.reduce((s,i) => s+i.qtd*i.preco, 0),
+    status: 'aberto'
+  };
+  DB.quotes.push(quote);
+  localStorage.setItem('s13_quotes', JSON.stringify(DB.quotes));
+  showToast('✅ Orçamento salvo!', 'success');
+  showPage('historico');
+}
+
+function generateProposal(){
+  if(!DB.currentItems.length){ showToast('Adicione itens', 'warning'); return; }
+  const cfg = DB.config;
+  const total = DB.currentItems.reduce((s,i) => s+i.qtd*i.preco, 0);
+  const validade = new Date();
+  validade.setDate(validade.getDate() + parseInt(cfg.validade||15));
+  
+  document.getElementById('proposal-content').innerHTML = `
+    <div class="proposal" id="proposal-print">
+      <div class="proposal-header">
+        <svg class="proposal-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hg2" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#60a5fa"/><stop offset="100%" style="stop-color:#3b82f6"/>
+            </linearGradient>
+            <linearGradient id="cg3" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#3b82f6"/><stop offset="100%" style="stop-color:#1e40af"/>
+            </linearGradient>
+            <linearGradient id="cg4" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#6366f1"/><stop offset="100%" style="stop-color:#4f46e5"/>
+            </linearGradient>
+          </defs>
+          <polygon points="50,5 90,27.5 90,72.5 50,95 10,72.5 10,27.5" fill="url(#hg2)" opacity="0.3"/>
+          <polygon points="50,15 80,32.5 80,67.5 50,85 20,67.5 20,32.5" fill="url(#hg2)" opacity="0.6"/>
+          <polygon points="50,25 70,37.5 70,62.5 50,75 30,62.5 30,37.5" fill="url(#cg3)"/>
+          <polygon points="50,25 70,37.5 50,50 30,37.5" fill="url(#cg4)" opacity="0.8"/>
+          <polygon points="30,37.5 50,50 50,75 30,62.5" fill="url(#cg3)" opacity="0.6"/>
+        </svg>
+        <div style="text-align:right">
+          <h1>${cfg.nome||'Studio13 Marcenaria'}</h1>
+          <p style="color:#666">${cfg.cnpj?'CNPJ: '+cfg.cnpj+' · ':''}${cfg.tel||''}</p>
+          <p style="color:#666">${cfg.email||''} ${cfg.insta?'· '+cfg.insta:''}</p>
+          <p style="color:#666">${cfg.endereco||''}</p>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:32px;flex-wrap:wrap;gap:16px">
+        <div>
+          <h2>PROPOSTA COMERCIAL</h2>
+          <p><b>Data:</b> ${new Date().toLocaleDateString('pt-BR')}</p>
+          <p><b>Validade:</b> ${validade.toLocaleDateString('pt-BR')}</p>
+          <p><b>Prazo:</b> ${cfg.prazo||30} dias úteis</p>
+        </div>
+        <div>
+          <h3>📋 CLIENTE</h3>
+          <p><b>Nome:</b> ${document.getElementById('c-nome').value||'—'}</p>
+          <p><b>WhatsApp:</b> ${document.getElementById('c-wpp').value||'—'}</p>
+          <p><b>Projeto:</b> ${document.getElementById('c-tipo').value}</p>
+        </div>
+      </div>
+      <h3>💰 ITENS</h3>
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr><th style="background:#f8fafc;padding:12px;text-align:left">Descrição</th><th style="background:#f8fafc;padding:12px">Ambiente</th><th style="background:#f8fafc;padding:12px">Qtd</th><th style="background:#f8fafc;padding:12px">Unit.</th><th style="background:#f8fafc;padding:12px">Total</th></tr></thead>
+        <tbody>
+          ${DB.currentItems.map(i => `<tr><td style="padding:12px;border-bottom:1px solid #e2e8f0">${i.desc}</td><td style="padding:12px;border-bottom:1px solid #e2e8f0;text-align:center">${i.amb}</td><td style="padding:12px;border-bottom:1px solid #e2e8f0;text-align:center">${i.qtd}</td><td style="padding:12px;border-bottom:1px solid #e2e8f0;text-align:right">${fmt(i.preco)}</td><td style="padding:12px;border-bottom:1px solid #e2e8f0;text-align:right"><b>${fmt(i.qtd*i.preco)}</b></td></tr>`).join('')}
+          <tr class="total-row"><td colspan="4" style="padding:16px;text-align:right;font-size:18px">TOTAL</td><td style="padding:16px;text-align:right;font-size:20px"><b>${fmt(total)}</b></td></tr>
+        </tbody>
+      </table>
+      <h3>📝 CONDIÇÕES</h3>
+      <pre style="white-space:pre-wrap;font-family:inherit;color:#475569">${cfg.termos||''}</pre>
+      <div style="margin-top:48px;text-align:center;color:#94a3b8;font-size:12px;border-top:1px solid #e2e8f0;padding-top:16px">
+        <p>Studio13 Orçamento Inteligente v4.0 · Criar • Projetar • Transformar</p>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-proposta').classList.add('active');
+}
+
+function closeModal(){ document.getElementById('modal-proposta').classList.remove('active'); }
+
+async function printProposal(){
+  const el = document.getElementById('proposal-print');
+  const canvas = await html2canvas(el, {scale:2, backgroundColor:'#fff'});
+  const {jsPDF} = window.jspdf;
+  const pdf = new jsPDF('p','mm','a4');
+  const img = canvas.toDataURL('image/png');
+  const w = 210, h = (canvas.height*210)/canvas.width;
+  let pos = 0, left = h;
+  pdf.addImage(img,'PNG',0,pos,w,h);
+  left -= 297;
+  while(left > 0){ pos = left-h; pdf.addPage(); pdf.addImage(img,'PNG',0,pos,w,h); left-=297; }
+  pdf.save(`proposta-Studio13-${Date.now()}.pdf`);
+  showToast(' PDF gerado!', 'success');
+}
+
+function sendWhatsApp(){
+  const wpp = document.getElementById('c-wpp').value.replace(/\D/g,'');
+  const total = DB.currentItems.reduce((s,i) => s+i.qtd*i.preco, 0);
+  const nome = document.getElementById('c-nome').value;
+  const tipo = document.getElementById('c-tipo').value;
+  const msg = encodeURIComponent(`Olá ${nome}! 👋\n\nOrçamento *Studio13* para *${tipo}*:\n\n📋 *${DB.currentItems.length} itens*\n💰 *Total: ${fmt(total)}*\n\n• Prazo: ${DB.config.prazo||30} dias\n• Pagamento: 50% + 50%\n\nAgendar visita? 🏠`);
+  window.open(`https://wa.me/55${wpp}?text=${msg}`,'_blank');
+}
+
+function exportCSV(){
+  if(!DB.currentItems.length){ showToast('Sem itens', 'warning'); return; }
+  const header = 'Descrição,Ambiente,Qtd,Unit.,Total\n';
+  const rows = DB.currentItems.map(i => `"${i.desc}","${i.amb}",${i.qtd},${i.preco},${(i.qtd*i.preco).toFixed(2)}`).join('\n');
+  const total = DB.currentItems.reduce((s,i) => s+i.qtd*i.preco, 0);
+  const blob = new Blob(['\ufeff'+header+rows+`\n,,,,${total.toFixed(2)}`], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `orcamento-${Date.now()}.csv`;
+  a.click();
+  showToast(' CSV exportado!', 'success');
+}
+
+let currentFilter = 'all';
+document.querySelectorAll('#historico .tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('#historico .tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  currentFilter = t.dataset.filter;
+  renderHistory();
+}));
+
+function renderHistory(){
+  const list = currentFilter==='all' ? DB.quotes : DB.quotes.filter(q => q.status===currentFilter);
+  document.getElementById('history-list').innerHTML = list.length ? `
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Data</th><th>Cliente</th><th>Projeto</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead>
+      <tbody>${list.slice().reverse().map(q => `
+        <tr>
+          <td>${new Date(q.data).toLocaleDateString('pt-BR')}</td>
+          <td><b>${q.cliente}</b><br><small style="color:var(--text-muted)">${q.wpp||''}</small></td>
+          <td>${q.tipo}</td>
+          <td><b>${fmt(q.total)}</b></td>
+          <td><span class="badge badge-${q.status}">${q.status}</span></td>
+          <td>
+            <select onchange="updateStatus(${q.id},this.value)" style="width:auto">
+              <option ${q.status==='aberto'?'selected':''} value="aberto">Aberto</option>
+              <option ${q.status==='enviado'?'selected':''} value="enviado">Enviado</option>
+              <option ${q.status==='aprovado'?'selected':''} value="aprovado">Aprovado</option>
+              <option ${q.status==='recusado'?'selected':''} value="recusado">Recusado</option>
+            </select>
+            <button class="btn btn-danger btn-sm" onclick="deleteQuote(${q.id})" style="margin-left:4px">×</button>
+          </td>
+        </tr>
+      `).join('')}</tbody>
+    </table></div>
+  ` : '<div class="empty"><div style="font-size:64px;opacity:0.3"></div>Nenhum orçamento</div>';
+}
+
+function updateStatus(id,s){
+  const q = DB.quotes.find(x => x.id===id);
+  if(q){ q.status=s; localStorage.setItem('s13_quotes', JSON.stringify(DB.quotes)); renderHistory(); }
+}
+
+function deleteQuote(id){
+  if(!confirm('Excluir?')) return;
+  DB.quotes = DB.quotes.filter(x => x.id!==id);
+  localStorage.setItem('s13_quotes', JSON.stringify(DB.quotes));
+  renderHistory();
+}
+
+let currentCat = 'mdf';
+document.querySelectorAll('#tabela .tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('#tabela .tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  currentCat = t.dataset.cat;
+  renderPrices(currentCat);
+}));
+
+function renderPrices(cat){
+  const items = DB.prices[cat]||[];
+  document.getElementById('prices-body').innerHTML = items.map((it,i) => `
+    <tr>
+      <td><b>${it.item}</b></td>
+      <td>${it.un}</td>
+      <td><input type="number" value="${it.custo}" step="0.01" onchange="DB.prices['${cat}'][${i}].custo=parseFloat(this.value);updateSell(this)"></td>
+      <td><input type="number" value="${it.markup}" onchange="DB.prices['${cat}'][${i}].markup=parseFloat(this.value);updateSell(this)"></td>
+      <td class="sell-price"><b>${fmt(calcSell(it.custo,it.markup))}</b></td>
+    </tr>
+  `).join('');
+}
+
+function updateSell(el){
+  const tr = el.closest('tr');
+  const custo = parseFloat(tr.children[2].querySelector('input').value);
+  const markup = parseFloat(tr.children[3].querySelector('input').value);
+  tr.children[4].innerHTML = `<b>${fmt(calcSell(custo,markup))}</b>`;
+}
+
+function calcSell(c,m){ return c*(1+m/100); }
+function savePrices(){ localStorage.setItem('s13_prices', JSON.stringify(DB.prices)); showToast('✅ Preços salvos!', 'success'); }
+function resetPrices(){ if(!confirm('Restaurar padrão?')) return; DB.prices = JSON.parse(JSON.stringify(DEFAULT_PRICES)); localStorage.setItem('s13_prices', JSON.stringify(DB.prices)); renderPrices(currentCat); }
+
+function loadConfig(){
+  const c = DB.config;
+  document.getElementById('cfg-nome').value = c.nome||'Studio13 Marcenaria';
+  document.getElementById('cfg-cnpj').value = c.cnpj||'';
+  document.getElementById('cfg-tel').value = c.tel||'';
+  document.getElementById('cfg-email').value = c.email||'';
+  document.getElementById('cfg-insta').value = c.insta||'';
+  document.getElementById('cfg-end').value = c.endereco||'';
+  document.getElementById('cfg-prazo').value = c.prazo||30;
+  document.getElementById('cfg-val').value = c.validade||15;
+  document.getElementById('cfg-apikey').value = c.apiKey||'';
+  document.getElementById('cfg-markup').value = c.markup||120;
+  document.getElementById('cfg-desc').value = c.descMax||10;
+  document.getElementById('cfg-termos').value = c.termos||'';
+}
+
+function saveConfig(){
+  DB.config = {
+    nome: document.getElementById('cfg-nome').value,
+    cnpj: document.getElementById('cfg-cnpj').value,
+    tel: document.getElementById('cfg-tel').value,
+    email: document.getElementById('cfg-email').value,
+    insta: document.getElementById('cfg-insta').value,
+    endereco: document.getElementById('cfg-end').value,
+    prazo: document.getElementById('cfg-prazo').value,
+    validade: document.getElementById('cfg-val').value,
+    apiKey: document.getElementById('cfg-apikey').value,
+    markup: document.getElementById('cfg-markup').value,
+    descMax: document.getElementById('cfg-desc').value,
+    termos: document.getElementById('cfg-termos').value
+  };
+  localStorage.setItem('s13_config', JSON.stringify(DB.config));
+  showToast('✅ Configurações salvas!', 'success');
+}
+
+function fmt(v){ return 'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+renderDashboard();
+renderItems();
+loadConfig();
+updateUsageBar();
+checkApiStatus();
+</script>
+</body>
+</html>
